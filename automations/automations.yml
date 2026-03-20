@@ -1,0 +1,76 @@
+- alias: "Alarm to Home Mode"
+  trigger:
+    - platform: state
+      entity_id: alarm_control_panel.home
+      to: "disarmed"
+  action:
+    - service: homeassistant.turn_on
+      target:
+        entity_id: group.home_lights
+
+- alias: "Alarm to Away Mode"
+  trigger:
+    - platform: state
+      entity_id: alarm_control_panel.home
+      to: "armed_away"
+  action:
+    - service: homeassistant.turn_off
+      target:
+        entity_id: group.home_lights
+
+- alias: "Siren Trigger"
+  trigger:
+    - platform: state
+      entity_id: alarm_control_panel.home
+      to: "triggered"
+  action:
+    - service: siren.turn_on
+      target:
+        entity_id: siren.my_siren
+
+- alias: "Hallway Lights"
+  trigger:
+    - platform: motion
+      entity_id: sensor.hallway_motion
+      to: "on"
+  action:
+    - service: light.turn_on
+      target:
+        entity_id: light.hallway
+    - service: light.turn_off
+      target:
+        entity_id: light.hallway
+      delay: 00:05:00
+
+- alias: "Front Garden Lighting"
+  trigger:
+    - platform: state
+      entity_id: sensor.front_garden_motion
+      to: "on"
+  action:
+    - service: light.turn_on
+      target:
+        entity_id: light.front_garden
+    - service: light.turn_off
+      target:
+        entity_id: light.front_garden
+      delay: 00:10:00
+
+- alias: "String Lights Control"
+  trigger:
+    - platform: state
+      entity_id: switch.string_lights
+      to: "on"
+  action:
+    - service: light.turn_on
+      target:
+        entity_id: light.string_lights
+
+- alias: "Reset All Lights"
+  trigger:
+    - platform: time
+      at: "22:00:00"
+  action:
+    - service: light.turn_off
+      target:
+        entity_id: group.all_lights
