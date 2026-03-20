@@ -1,76 +1,3232 @@
-- alias: "Alarm to Home Mode"
-  trigger:
-    - platform: state
-      entity_id: alarm_control_panel.home
-      to: "disarmed"
-  action:
-    - service: homeassistant.turn_on
+- id: '1725555833856'
+  alias: Sirens on when Alarm Triggered
+  description: When the Alarm is in Away Mode or in Night Mode, motion detected inside
+    or outside the house will set off the sirens on the cameras.
+  triggers:
+  - trigger: state
+    entity_id:
+    - input_button.alarm_triggered
+  conditions: []
+  actions:
+  - action: siren.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - siren.camera_sirens
+      - siren.saikutir_frontgarden_siren
+      - siren.saikutir_backgarden_siren
+  - wait_for_trigger:
+    - trigger: state
+      entity_id:
+      - binary_sensor.hallway_motion
+      from:
+      - 'on'
+      to:
+      - 'off'
+    - trigger: state
+      entity_id:
+      - binary_sensor.upstairs_hallway_motion
+      from:
+      - 'on'
+      to:
+      - 'off'
+    - trigger: state
+      entity_id:
+      - binary_sensor.back_door
+      from:
+      - 'on'
+      to:
+      - 'off'
+    - trigger: state
+      entity_id:
+      - binary_sensor.front_door
+      from:
+      - 'on'
+      to:
+      - 'off'
+    - trigger: state
+      entity_id:
+      - binary_sensor.storage_door
+      from:
+      - 'on'
+      to:
+      - 'off'
+    - trigger: state
+      entity_id:
+      - binary_sensor.garage_door
+      from:
+      - 'on'
+      to:
+      - 'off'
+  - action: siren.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - siren.camera_sirens
+      - siren.saikutir_backgarden_siren
+      - siren.saikutir_frontgarden_siren
+  mode: single
+- id: '1725555903726'
+  alias: Away Mode On
+  description: Arms the Alarm System Away when everyone leaves Home and Alarm is Armed
+    Home or Night.
+  triggers:
+  - entity_id: person.ashvik
+    zone: zone.home
+    event: leave
+    trigger: zone
+  - entity_id: person.rashmi
+    zone: zone.home
+    event: leave
+    trigger: zone
+  - entity_id: person.vivek
+    zone: zone.home
+    event: leave
+    trigger: zone
+  - entity_id:
+    - alarm_control_panel.saikutir
+    to: armed_away
+    trigger: state
+    enabled: true
+    from:
+  - trigger: state
+    entity_id:
+    - person.ashvik
+    to: not_home
+    for:
+      hours: 0
+      minutes: 1
+      seconds: 0
+  - trigger: state
+    entity_id:
+    - person.vivek
+    to: not_home
+    for:
+      hours: 0
+      minutes: 1
+      seconds: 0
+  - trigger: state
+    entity_id:
+    - person.rashmi
+    to: not_home
+    for:
+      hours: 0
+      minutes: 1
+      seconds: 0
+  conditions:
+  - condition: not
+    conditions:
+    - condition: zone
+      entity_id: person.ashvik
+      zone: zone.home
+    - condition: zone
+      entity_id: person.rashmi
+      zone: zone.home
+    - condition: zone
+      entity_id: person.vivek
+      zone: zone.home
+  - condition: state
+    entity_id: input_boolean.alarm_override
+    state: 'off'
+  - condition: or
+    conditions:
+    - condition: state
+      state: armed_home
+      entity_id: alarm_control_panel.saikutir
+    - condition: state
+      state: armed_night
+      entity_id: alarm_control_panel.saikutir
+    enabled: true
+  actions:
+  - parallel:
+    - action: alarm_control_panel.alarm_arm_away
+      metadata: {}
+      data: {}
       target:
-        entity_id: group.home_lights
-
-- alias: "Alarm to Away Mode"
-  trigger:
-    - platform: state
-      entity_id: alarm_control_panel.home
-      to: "armed_away"
-  action:
-    - service: homeassistant.turn_off
+        entity_id:
+        - alarm_control_panel.saikutir
+        - alarm_control_panel.ezviz_alarm
+    - data:
+        message: Your Alarm has been set to away mode!
+        data:
+          push:
+            sound: SOSFallDetectionPrompt_Haptic.caf
+        title: Security Alert at Sai Kutir
+      action: notify.mobile_app_iphone_ad
+    - data:
+        title: Security Alert at Sai Kutir
+        message: Your Alarm has been set to away mode!
+        data:
+          push:
+            sound: SOSFallDetectionPrompt_Haptic.caf
+      action: notify.mobile_app_iphone_vd
+    - data:
+        title: Security Alert at Sai Kutir
+        message: Your Alarm has been set to away mode!
+        data:
+          push:
+            sound: SOSFallDetectionPrompt_Haptic.caf
+      action: notify.mobile_app_iphone_rd
+    - action: climate.turn_off
+      metadata: {}
+      data: {}
       target:
-        entity_id: group.home_lights
-
-- alias: "Siren Trigger"
-  trigger:
-    - platform: state
-      entity_id: alarm_control_panel.home
-      to: "triggered"
-  action:
-    - service: siren.turn_on
+        entity_id:
+        - climate.downstairs
+    - action: light.turn_off
+      metadata: {}
+      data: {}
       target:
-        entity_id: siren.my_siren
-
-- alias: "Hallway Lights"
-  trigger:
-    - platform: motion
-      entity_id: sensor.hallway_motion
-      to: "on"
-  action:
-    - service: light.turn_on
+        entity_id:
+        - light.hallway
+        - light.outbuilding
+        - light.porch
+        - light.wardrobe
+        - light.tv
+        - light.pooja
+    - action: switch.turn_off
+      metadata: {}
+      data: {}
+      target:
+        entity_id:
+        - switch.all_string_lights
+        - switch.nightlight
+    - action: scene.create
+      metadata: {}
+      data:
+        snapshot_entities:
+        - cover.dining_room
+        scene_id: Curtains Snapshot
+    - action: input_boolean.turn_off
+      metadata: {}
+      data: {}
+      target:
+        entity_id: input_boolean.lightsautomated
+    - action: switch.turn_on
+      metadata: {}
+      data: {}
+      target:
+        entity_id: switch.pond
+      enabled: false
+    - action: light.turn_off
+      metadata: {}
+      data: {}
+      target:
+        entity_id: light.slideshow_screen
+      enabled: false
+  - action: cover.close_cover
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - cover.dining_room
+  - action: notify.bmw_connected_drive_220i
+    metadata: {}
+    data:
+      message: Your Home Alarm has been set to Away Mode.
+      title: Away Mode On
+      data:
+        latitude: 51.399661
+        longitude: 0.058542
+        street: 3 Golf Road
+        city: Chislehurst
+        postal_code: BR1 2JA
+        country: United Kingdom
+    enabled: false
+  mode: single
+- id: '1725555963068'
+  alias: Away Mode Off
+  description: Arms the Alarm System Home when someone arrives at Home and Alarm is
+    Armed!
+  triggers:
+  - entity_id: person.ashvik
+    zone: zone.home
+    event: enter
+    trigger: zone
+  - entity_id: person.rashmi
+    zone: zone.home
+    event: enter
+    trigger: zone
+  - entity_id: person.vivek
+    zone: zone.home
+    event: enter
+    trigger: zone
+  - entity_id:
+    - alarm_control_panel.saikutir
+    from:
+    to: armed_home
+    trigger: state
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.saikutir
+    state: armed_away
+  actions:
+  - parallel:
+    - if:
+      - condition: state
+        entity_id: switch.all_string_lights
+        state: 'on'
+      then:
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.all_string_lights
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 3
+          milliseconds: 0
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.all_string_lights
+      else:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.all_string_lights
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 3
+          milliseconds: 0
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.all_string_lights
+    - action: switch.turn_on
+      metadata: {}
+      data: {}
+      target:
+        entity_id: switch.front_garden_string_lights
+    - if:
+      - condition: time
+        after: '21:00:00'
+      then:
+      - action: alarm_control_panel.alarm_arm_night
+        metadata: {}
+        data: {}
+        target:
+          entity_id: alarm_control_panel.saikutir
+      - action: alarm_control_panel.alarm_disarm
+        metadata: {}
+        data: {}
+        target:
+          entity_id: alarm_control_panel.ezviz_alarm
+      else:
+      - action: alarm_control_panel.alarm_arm_home
+        metadata: {}
+        data: {}
+        target:
+          entity_id: alarm_control_panel.saikutir
+      - action: alarm_control_panel.alarm_disarm
+        metadata: {}
+        data: {}
+        target:
+          entity_id: alarm_control_panel.ezviz_alarm
+    - action: climate.turn_on
+      metadata: {}
+      data: {}
+      target:
+        entity_id:
+        - climate.downstairs
+    - data:
+        title: Security Alert at Sai Kutir
+        message: Your Alarm has been set to home mode!
+        data:
+          push:
+            sound: SOSFallDetectionPrompt_Haptic.caf
+      action: notify.mobile_app_iphone_ad
+    - data:
+        title: Security Alert at Sai Kutir
+        message: Your Alarm has been set to home mode!
+        data:
+          push:
+            sound: SOSFallDetectionPrompt_Haptic.caf
+      enabled: true
+      action: notify.mobile_app_iphone_vd
+    - data:
+        title: Security Alert at Sai Kutir
+        message: Your Alarm has been set to home mode!
+        data:
+          push:
+            sound: SOSFallDetectionPrompt_Haptic.caf
+      enabled: true
+      action: notify.mobile_app_iphone_rd
+    - action: switch.turn_off
+      metadata: {}
+      data: {}
+      target:
+        entity_id: switch.pond
+      enabled: false
+    - if:
+      - condition: not
+        conditions:
+        - condition: sun
+          after: sunset
+      then:
+      - action: scene.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: scene.curtains
+    - action: light.turn_on
+      metadata: {}
+      data: {}
+      target:
+        entity_id: light.slideshow_screen
+  mode: single
+- id: '1725556046455'
+  alias: 'Light: TV'
+  description: ''
+  triggers:
+  - event: sunset
+    trigger: sun
+    id: sun
+    enabled: true
+  - trigger: state
+    entity_id:
+    - media_player.tv_living_room
+    from:
+    - 'off'
+    to:
+    - 'on'
+    id: 'on'
+  - trigger: state
+    entity_id:
+    - media_player.tv_living_room
+    from:
+    - 'on'
+    to:
+    - 'off'
+    id: 'off'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 30
+  conditions:
+  - condition: state
+    entity_id: media_player.tv_living_room
+    state: 'on'
+    enabled: false
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+    enabled: false
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - 'on'
+      - condition: sun
+        after: sunset
+        before: sunrise
+        enabled: true
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          color_temp_kelvin: 6500
+          brightness_pct: 100
+        target:
+          entity_id: light.tv
+    - conditions:
+      - condition: trigger
+        id:
+        - sun
+      - condition: device
+        device_id: 74471715b433e15022ddf287b0c201bb
+        domain: media_player
+        entity_id: fadb1273e581440b6c4438cf907fb632
+        type: is_on
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          color_temp_kelvin: 6500
+          brightness_pct: 100
+        target:
+          entity_id: light.tv
+    - conditions:
+      - condition: trigger
+        id:
+        - 'off'
+      sequence:
+      - action: light.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: light.tv
+  mode: single
+- id: '1725556155672'
+  alias: 'Light: Schedule'
+  description: The Hallway Lights turn on everyday 30 minutes before Sunset and the
+    Back Garden light turns on at sunset. The Hallway lights dim at 9PM and the Back
+    Garden Light turns off. The Hallway light turns off at 10PM
+  triggers:
+  - event: sunset
+    id: sunset
+    trigger: sun
+  - at: '21:00:00'
+    id: ninepm
+    trigger: time
+  - at: '22:00:00'
+    id: tenpm
+    trigger: time
+  - domain: mqtt
+    device_id: 29c16ccf5335af18183b9c3ca7465d75
+    type: action
+    subtype: 'on'
+    trigger: device
+    id: '4'
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - sunset
+      sequence:
+      - target:
+          entity_id: input_boolean.lightsautomated
+        data: {}
+        action: input_boolean.turn_on
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_pct: 100
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+      - action: cover.close_cover
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - cover.dining_room
+        enabled: true
+    - conditions:
+      - condition: trigger
+        id:
+        - ninepm
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_pct: 50
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+    - conditions:
+      - condition: trigger
+        id:
+        - tenpm
+      sequence:
+      - action: light.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+      - target:
+          entity_id:
+          - input_boolean.lightsautomated
+        data: {}
+        action: input_boolean.turn_off
+    - conditions:
+      - condition: trigger
+        id:
+        - '4'
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_pct: 100
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+      - wait_for_trigger:
+        - trigger: state
+          entity_id:
+          - binary_sensor.hallway_motion
+          from: 'on'
+          to: 'off'
+          for:
+            hours: 0
+            minutes: 5
+            seconds: 0
+        timeout:
+          hours: 1
+          minutes: 0
+          seconds: 0
+          milliseconds: 0
+      - if:
+        - condition: state
+          entity_id: input_boolean.lightsautomated
+          state: 'on'
+        then:
+        - choose:
+          - conditions:
+            - condition: time
+              after: '21:00:00'
+              before: '22:00:00'
+            sequence:
+            - action: light.turn_on
+              metadata: {}
+              data:
+                brightness_pct: 50
+              target:
+                entity_id:
+                - light.hallway
+                - light.porch
+          - conditions:
+            - condition: time
+              after: '22:00:00'
+            sequence:
+            - action: light.turn_off
+              metadata: {}
+              data:
+                brightness_pct: 50
+              target:
+                entity_id:
+                - light.hallway
+                - light.porch
+        else:
+        - action: light.turn_off
+          metadata: {}
+          data: {}
+          target:
+            entity_id:
+            - light.hallway
+            - light.porch
+  mode: restart
+- id: '1725556207823'
+  alias: Morning Lights Schedule
+  description: At 6:55 On weekdays, the Hallway lights turn on. They wait until 8:10
+    to turn off.
+  triggers:
+  - at: 06:55:00
+    trigger: time
+  conditions:
+  - condition: and
+    conditions:
+    - condition: time
+      weekday:
+      - mon
+      - tue
+      - wed
+      - thu
+      - fri
+    - condition: numeric_state
+      entity_id: sensor.hallway_illuminance
+      below: input_number.brightness
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+  actions:
+  - action: input_boolean.turn_on
+    target:
+      entity_id: input_boolean.lightsautomated
+    data: {}
+  - action: light.turn_on
+    metadata: {}
+    data:
+      brightness_pct: 100
+    target:
+      entity_id:
+      - light.hallway
+      - light.porch
+  - wait_for_trigger:
+    - entity_id:
+      - sensor.hallway_illuminance
+      above: 10
+      trigger: numeric_state
+    continue_on_timeout: false
+  - action: light.turn_off
+    target:
+      entity_id:
+      - light.hallway
+      - light.porch
+    data: {}
+  - action: input_boolean.turn_off
+    target:
+      entity_id:
+      - input_boolean.lightsautomated
+    data: {}
+  mode: single
+- id: '1725556284697'
+  alias: Hallway Motion Sensor Automations
+  description: ''
+  triggers:
+  - entity_id:
+    - binary_sensor.hallway_motion
+    from: 'off'
+    to: 'on'
+    trigger: state
+  - trigger: state
+    entity_id:
+    - light.porch
+    - light.hallway
+    attribute: brightness
+    to: 252
+    id: manual_trigger
+  conditions:
+  - condition: state
+    entity_id: input_boolean.lightsautomated
+    state: 'off'
+  - condition: state
+    entity_id: light.hallway
+    state: 'off'
+  - condition: state
+    entity_id: light.porch
+    state: 'off'
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+  - condition: or
+    conditions:
+    - condition: numeric_state
+      entity_id: sensor.hallway_illuminance
+      below: input_number.brightness
+      enabled: true
+    - condition: state
+      entity_id: light.porch
+      state: 'on'
+    - condition: state
+      entity_id: light.hallway
+      state: 'on'
+  actions:
+  - action: button.press
+    data: {}
+    target:
+      entity_id: button.hallway_motion_sensor_identify
+  - if:
+    - condition: time
+      after: '22:00:00'
+      before: 06:00:00
+      weekday:
+      - mon
+      - tue
+      - wed
+      - thu
+      - fri
+      - sat
+      - sun
+    then:
+    - action: light.turn_on
+      metadata: {}
+      data:
+        brightness_pct: 20
+      target:
+        entity_id:
+        - light.hallway
+        - light.porch
+    else:
+    - action: light.turn_on
+      metadata: {}
+      data:
+        brightness_pct: 100
+      target:
+        entity_id:
+        - light.hallway
+        - light.porch
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - manual_light
+      sequence:
+      - wait_for_trigger:
+        - trigger: state
+          entity_id:
+          - binary_sensor.hallway_motion
+          from: 'on'
+          to: 'off'
+          for:
+            hours: 0
+            minutes: 5
+            seconds: 0
+        timeout:
+          hours: 0
+          minutes: 15
+          seconds: 0
+          milliseconds: 0
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+        data: {}
+    default:
+    - wait_for_trigger:
+      - entity_id:
+        - binary_sensor.hallway_motion
+        from: 'on'
+        to: 'off'
+        for:
+          hours: 0
+          minutes: 0
+          seconds: 30
+        trigger: state
+      continue_on_timeout: true
+      timeout:
+        hours: 0
+        minutes: 5
+        seconds: 0
+        milliseconds: 0
+    - action: light.turn_off
+      target:
+        entity_id:
+        - light.hallway
+        - light.porch
+      data: {}
+  mode: single
+- id: '1725556308851'
+  alias: 'Light: Turn on Front Door'
+  description: ''
+  triggers:
+  - entity_id:
+    - binary_sensor.front_door
+    from: 'off'
+    to: 'on'
+    trigger: state
+  conditions:
+  - condition: state
+    entity_id: light.porch
+    state: 'off'
+  - condition: state
+    entity_id: input_boolean.lightsautomated
+    state: 'off'
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+  actions:
+  - action: light.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id: light.porch
+  - if:
+    - condition: numeric_state
+      entity_id: sensor.hallway_illuminance
+      below: input_number.brightness
+    then:
+    - action: light.turn_on
+      metadata: {}
+      data: {}
       target:
         entity_id: light.hallway
-    - service: light.turn_off
-      target:
-        entity_id: light.hallway
-      delay: 00:05:00
+      enabled: true
+    enabled: false
+  - wait_for_trigger:
+    - trigger: state
+      entity_id:
+      - binary_sensor.front_door
+      from: 'on'
+      to: 'off'
+      for:
+        hours: 0
+        minutes: 0
+        seconds: 30
+    continue_on_timeout: false
+  - action: light.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - light.porch
+      - light.hallway
+  mode: restart
+- id: '1725659036136'
+  alias: String Lights Schedule
+  description: ''
+  triggers:
+  - trigger: sun
+    event: sunset
+    id: '1'
+    offset: 00:15:00
+  - at: '22:00:00'
+    id: '2'
+    trigger: time
+  conditions:
+  - condition: state
+    entity_id: input_boolean.guest_mode
+    state: 'on'
+    enabled: true
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: switch.turn_on
+        data: {}
+        target:
+          entity_id:
+          - switch.all_string_lights
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: switch.turn_off
+        data: {}
+        target:
+          entity_id: switch.all_string_lights
+  mode: single
+- id: '1726301470031'
+  alias: 'Notification: Low Battery'
+  description: ''
+  use_blueprint:
+    path: sbyx/low-battery-level-detection-notification-for-all-battery-sensors.yaml
+    input:
+      time: '19:00:00'
+      day: 0
+      exclude:
+        entity_id:
+        - sensor.iphonead_battery
+        - sensor.iphone_vd_battery_level
+        - sensor.iphone_vd_watch_battery_level
+        - sensor.iphonevd_battery
+        - sensor.iphonerd_battery
+        - sensor.iphone_ad_watch_battery_level
+        - sensor.iphone_ad_battery_level
+        - sensor.iphone_rd_watch_battery_level
+        - sensor.iphone_rd_battery_level
+        - sensor.watchad_battery
+      actions:
+      - action: notify.mobile_app_iphone_ad
+        metadata: {}
+        data:
+          message: The battery of {{sensors}} is low.
+          title: Device Battery Low.
+      threshold: 10
+- id: '1726349273254'
+  alias: 'Remote: Automations 1'
+  description: ''
+  use_blueprint:
+    path: damru/ikea_E1743-E2201-E2213_ZHA-Z2M_control-anything.yaml
+    input:
+      remote_devices:
+      - 8a8bd717e67777a94989c50f5e910e5d
+      on_press_action:
+      - if:
+        - condition: time
+          after: '23:00:00'
+          before: 05:30:00
+          weekday:
+          - sun
+          - sat
+          - fri
+          - thu
+          - mon
+          - tue
+          - wed
+        then:
+        - action: light.turn_on
+          data:
+            brightness_pct: 50
+          target:
+            entity_id: light.wardrobe
+        else:
+        - action: light.turn_on
+          data:
+            brightness_pct: 100
+          target:
+            entity_id: light.wardrobe
+      off_press_action:
+      - action: light.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - light.wardrobe
+      on_hold_action:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_step_pct: 20
+        target:
+          entity_id: light.wardrobe
+      off_hold_action:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_step_pct: -20
+        target:
+          entity_id: light.wardrobe
+      off_double_press_action:
+      - action: light.toggle
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+      on_double_press_exposed: true
+      off_double_press_exposed: true
+      helper_hold_delay: 250
+      on_double_press_action:
+      - action: switch.toggle
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.nightlight
+- id: '1726642655769'
+  alias: Notification when Garage Door Left Open
+  description: ''
+  use_blueprint:
+    path: Raukze/contact-sensor-left-open-notification.yaml
+    input:
+      trigger_entity: binary_sensor.garage_door
+      friendly_name: Garage Door
+      duration_issue_state:
+        hours: 0
+        minutes: 0
+        seconds: 0
+        days: 0
+      notify_services_string: notify.mobile_app_iphone_ad,notify.mobile_app_iphone_rd,notify.mobile_app_iphone_vd
+      notification_title: Security Alert at Sai Kutir
+      notification_message: The {{ friendly_name }} was opened at {{ as_timestamp(initially_triggered_at)
+        | timestamp_custom('%T', True) }}.
+      repeat_notification: false
+      duration_from_issue_state:
+        hours: 0
+        minutes: 0
+        seconds: 5
+        days: 0
+      custom_action_issue_state:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          color_temp_kelvin: 2000
+        target:
+          entity_id: light.storage
+      custom_action_from_issue_state:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          color_temp_kelvin: 6500
+        target:
+          entity_id: light.storage
+      condition_send_notification:
+      - condition: state
+        entity_id: input_boolean.contact_sensor_notifications
+        state: 'on'
+- id: '1726999180956'
+  alias: Notification when Smoke Detected in Hallway
+  description: ''
+  triggers:
+  - entity_id:
+    - binary_sensor.hallway_smoke
+    from: 'off'
+    to: 'on'
+    trigger: state
+  conditions: []
+  actions:
+  - action: notify.notify
+    metadata: {}
+    data:
+      message: There is smoke in the Hallway!
+      title: Security Alert at Sai Kutir
+      data:
+        push:
+          sound:
+            name: alarm.caf
+            critical: 1
+            volume: 0.125
+  - action: media_player.volume_set
+    metadata: {}
+    data:
+      volume_level: 1
+    target:
+      entity_id:
+      - media_player.everywhere
+  - action: script.notify_alexa
+    metadata: {}
+    data:
+      type: announce
+      message: Smoke Detected in the Hallway!
+      title: SMOKE DETECTED!
+  mode: single
+- id: '1728333074405'
+  alias: Ashvik's Bedroom Lights Schedule
+  description: ''
+  triggers:
+  - trigger: time
+    at: input_datetime.alarm_clock
+    id: '1'
+  conditions:
+  - condition: time
+    weekday:
+    - mon
+    - tue
+    - wed
+    - thu
+    - fri
+  - condition: zone
+    entity_id: person.ashvik
+    zone: zone.home
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+  actions:
+  - repeat:
+      count: 15
+      sequence:
+      - action: notify.mobile_app_iphone_ad
+        metadata: {}
+        data:
+          message: It is time to wake up!
+          title: Good Morning, Ashvik
+          data:
+            push:
+              sound:
+                time-sensitive: 1
+                name: Alarm_Nightstand_Haptic.caf
+      - delay:
+          hours: 0
+          minutes: 0
+          seconds: 5
+  - action: light.turn_on
+    metadata: {}
+    data:
+      brightness_pct: 100
+      transition: 300
+    target:
+      entity_id:
+      - light.wardrobe
+  mode: single
+- id: '1728338280690'
+  alias: Upstairs Hallway Motion Sensor Automations
+  description: Turn on the hallway light when motion is detected upstairs, and handle
+    turning it off based on downstairs motion.
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.upstairs_hallway_motion
+    from: 'off'
+    to: 'on'
+  conditions:
+  - condition: numeric_state
+    entity_id: sensor.upstairs_hallway_illuminance
+    below: input_number.brightness
+    enabled: false
+  - condition: state
+    entity_id: input_boolean.lightsautomated
+    state: 'off'
+    enabled: true
+  - condition: state
+    entity_id: light.hallway
+    state: 'off'
+    enabled: true
+  - condition: numeric_state
+    entity_id: sensor.hallway_illuminance
+    below: input_number.brightness
+    enabled: false
+  - condition: state
+    entity_id: alarm_control_panel.saikutir
+    state: armed_night
+  actions:
+  - action: button.press
+    metadata: {}
+    data: {}
+    target:
+      entity_id: button.upstairs_hallway_motion_sensor_identify
+    enabled: true
+  - action: light.turn_on
+    metadata: {}
+    data:
+      brightness_pct: 20
+    target:
+      entity_id:
+      - light.hallway
+      - light.porch
+  - wait_for_trigger:
+    - trigger: state
+      entity_id:
+      - binary_sensor.upstairs_hallway_motion
+      from: 'on'
+      to: 'off'
+    timeout:
+      hours: 0
+      minutes: 15
+      seconds: 0
+      milliseconds: 0
+  - action: light.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - light.hallway
+      - light.porch
+  mode: restart
+- id: '1728806368794'
+  alias: Nest Alarm Modes
+  description: Sets the Nest thermostats and smoke alarms to Away mode when Alarm
+    is armed away, and Home mode when Alarm is armed home.
+  triggers:
+  - trigger: state
+    entity_id:
+    - alarm_control_panel.saikutir
+    from: armed_away
+    to: armed_home
+    id: '1'
+  - trigger: state
+    entity_id:
+    - alarm_control_panel.saikutir
+    from: armed_home
+    to: armed_away
+    id: '2'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id:
+          - switch.home_occupied
+        data: {}
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id:
+          - switch.home_occupied
+        data: {}
+  mode: single
+- id: '1728904967762'
+  alias: 'Notification: Doorbell Ring'
+  description: ''
+  triggers:
+  - type: occupied
+    device_id: 7842db2d33ab97559ac5cafcafe5bcc4
+    entity_id: 24fa71cb3b0a2212dba1d596978747b8
+    domain: binary_sensor
+    trigger: device
+  - trigger: binary_sensor.occupancy_detected
+    target:
+      entity_id: binary_sensor.doorbell_ding
+    options:
+      behavior: any
+  conditions: []
+  actions:
+  - action: switch.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id: switch.chime_play_ding_sound
+  - action: camera.snapshot
+    target:
+      entity_id: camera.doorbell
+    data:
+      filename: /config/www/tmp/snapshot-doorbell.jpg
+  - action: notify.mobile_app_iphone_ad
+    data:
+      message: There is someone at your front door!
+      title: Security Alert at Sai Kutir
+      data:
+        image: https://ha.ashvikdubey.com/local/tmp/snapshot-doorbell.jpg
+        url: /dashboard-cameras/doorbell
+        push:
+          sound:
+            name: Doorbell_Haptic.caf
+  - action: notify.tv
+    data:
+      data:
+        image: https://ha.ashvikdubey.com/local/tmp/snapshot-doorbell.jpg
+        position: top-left
+        fontsize: medium
+        duration: 15
+        transparency: 50%
+      message: There is someone at your front door!
+      title: Security Alert at Sai Kutir
+  mode: single
+- id: '1731752799558'
+  alias: 'Alarm: Morning Briefing'
+  description: 'Sets the Alarm to Home mode and starts the morning briefing if enabled.
 
-- alias: "Front Garden Lighting"
-  trigger:
-    - platform: state
-      entity_id: sensor.front_garden_motion
-      to: "on"
-  action:
-    - service: light.turn_on
+    '
+  triggers:
+  - entity_id: binary_sensor.hallway_motion
+    from: 'off'
+    to: 'on'
+    trigger: state
+  conditions:
+  - condition: time
+    after: 04:00:00
+    before: '11:30:00'
+  - condition: state
+    entity_id: input_boolean.morning_briefing
+    state: 'on'
+  actions:
+  - target:
+      entity_id: alarm_control_panel.saikutir
+    action: alarm_control_panel.alarm_arm_home
+    data: {}
+  - data:
+      text: '{% set weather = states(''weather.saikutir'') %} {% set bins = states(''sensor.next_collection'')
+        %} {% set indoor_temp = states(''sensor.average_temperature'') %} {% set outdoor_temp
+        = state_attr(''weather.saikutir'', ''temperature'') %} {% set doorbell_battery
+        = states(''sensor.doorbell_battery'') %}
+
+        You are an advanced smart home assistant for this smart home. Write a brief,
+        concise morning briefing in first person, to be spoken aloud. Rules: - Use
+        a friendly, casual, yet serious tone. - Clear for Text-to-Speech systems.
+        - Greet and mention the day. - Mention current weather, indoor and outdoor
+        temperatures. - Remind about bin collection if it''s within 3 days. - Report
+        doorbell camera battery. - Do not use "&" — spell out "and".
+
+        Use this data: - Current weather: {{ weather }} - Indoor temp: {{ indoor_temp
+        }}°C - Outdoor temp: {{ outdoor_temp }}°C - Bin collection: {{ bins }} - Doorbell
+        battery: {{ doorbell_battery }}%
+
+        '
+    response_variable: agent
+    action: conversation.process
+    enabled: false
+  - data:
+      message: this is a test
+    action: notify.send_message
+    target:
+      entity_id: notify.upstairs_hallway_speak
+    enabled: false
+  - target:
+      entity_id: input_boolean.morning_briefing
+    action: input_boolean.turn_off
+    data: {}
+  - if:
+    - condition: time
+      after: 07:30:00
+    then:
+    - action: cover.open_cover
+      metadata: {}
+      data: {}
       target:
+        entity_id: cover.dining_room
+    else:
+    - wait_for_trigger:
+      - trigger: time
+        at: 07:00:00
+      continue_on_timeout: false
+    - action: cover.open_cover
+      metadata: {}
+      data: {}
+      target:
+        entity_id: cover.dining_room
+  mode: queued
+  max: 3
+- id: '1732088551851'
+  alias: 'BMW: Heat'
+  description: ''
+  triggers:
+  - trigger: time
+    at: 07:30:00
+  conditions:
+  - condition: numeric_state
+    entity_id: weather.saikutir
+    attribute: temperature
+    below: 15
+  - condition: state
+    entity_id: device_tracker.220i
+    state: home
+  actions:
+  - action: script.heat_bmw
+    metadata: {}
+    data: {}
+  mode: single
+- id: '1732296142189'
+  alias: 'Remote: Automations 2'
+  description: ''
+  use_blueprint:
+    path: damru/ikea_E1743-E2201-E2213_ZHA-Z2M_control-anything.yaml
+    input:
+      remote_name: Remote 2
+      on_press_action:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_pct: 99
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+      off_press_action:
+      - action: light.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+      on_double_press: true
+      on_double_press_action:
+      - action: cover.toggle
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - cover.dining_room
+      on_hold_action:
+      - action: cover.toggle
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - cover.dining_room
+        enabled: false
+      - action: light.turn_on
+        metadata: {}
+        target:
+          entity_id: light.hallway
+        data:
+          brightness_step_pct: 1
+        enabled: false
+      off_double_press: true
+      off_double_press_action:
+      - action: switch.toggle
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - switch.all_string_lights
+          - switch.pond
+      off_hold_action:
+      - action: button.press
+        metadata: {}
+        data: {}
+        target:
+          entity_id: button.220i_activate_air_conditioning
+        enabled: false
+      remote_devices:
+      - 29c16ccf5335af18183b9c3ca7465d75
+      on_double_press_exposed: true
+      off_double_press_exposed: true
+- id: '1732394881732'
+  alias: 'Light: Pooja'
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - schedule.pooja_lights
+    from: 'off'
+    to: 'on'
+    id: '1'
+  - trigger: state
+    entity_id:
+    - schedule.pooja_lights
+    from: 'on'
+    to: 'off'
+    id: '2'
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+    enabled: false
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: light.pooja
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: light.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: light.pooja
+  mode: single
+- id: '1732451814210'
+  alias: ANGER Mode Alexa
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - input_boolean.anger_mode
+    from: 'off'
+    to: 'on'
+  conditions: []
+  actions:
+  - action: media_player.volume_set
+    metadata: {}
+    data:
+      volume_level: 1
+    target:
+      entity_id:
+      - media_player.avisha_s_bedroom
+      - media_player.living_room
+      - media_player.upstairs_hallway
+      - media_player.livingroom_tv
+  - repeat:
+      sequence:
+      - action: script.notify_alexa
+        metadata: {}
+        data:
+          message: ANGER MODE DETECTED! This Alarm will only stop when anger levels
+            have cooled down!
+          type: tts
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - switch.back_garden_siren
+          - switch.front_garden_siren
+      until:
+      - condition: state
+        entity_id: input_boolean.anger_mode
+        state: 'off'
+  mode: single
+- id: '1732567972878'
+  alias: Midnight Toggle Refresh
+  description: ''
+  triggers:
+  - trigger: time
+    at: 00:00:05
+  conditions: []
+  actions:
+  - action: input_boolean.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id: input_boolean.morning_briefing
+  mode: single
+- id: '1733590957069'
+  alias: Christmas Lights
+  description: ''
+  triggers:
+  - trigger: sun
+    event: sunset
+    offset: 00:30:00
+    id: '1'
+  - trigger: time
+    at: '21:00:00'
+    id: '2'
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+    enabled: false
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - switch.front_garden_string_lights
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - switch.front_garden_string_lights
+  mode: single
+- id: '1733903654592'
+  alias: Heating Schedule
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - schedule.downstairs_heating
+    from: 'off'
+    to: 'on'
+    id: '1'
+  - trigger: state
+    entity_id:
+    - schedule.downstairs_heating
+    from: 'on'
+    to: 'off'
+    id: '2'
+  conditions:
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_home
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_night
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: climate.set_temperature
+        metadata: {}
+        data:
+          temperature: 23
+        target:
+          entity_id:
+          - climate.downstairs
+      - if:
+        - condition: numeric_state
+          entity_id: schedule.downstairs_heating
+          attribute: temperature
+          above: 27
+          enabled: true
+        then:
+        - action: climate.set_temperature
+          metadata: {}
+          data:
+            temperature: 28
+          target:
+            entity_id:
+            - climate.downstairs
+          enabled: true
+        else:
+        - action: climate.set_temperature
+          metadata: {}
+          data:
+            temperature: 25
+          target:
+            entity_id:
+            - climate.downstairs
+        enabled: false
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: climate.set_temperature
+        metadata: {}
+        data:
+          temperature: 20
+        target:
+          entity_id: climate.downstairs
+  mode: single
+- id: '1734385872981'
+  alias: Fountain Automations
+  description: ''
+  triggers:
+  - trigger: time
+    at: sensor.sun_next_setting
+    id: '1'
+  - trigger: time
+    at: '21:00:00'
+    id: '2'
+  conditions:
+  - condition: state
+    entity_id: input_boolean.guest_mode
+    state: 'on'
+  - condition: state
+    entity_id: alarm_control_panel.saikutir
+    state: armed_home
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.pond
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.pond
+  mode: single
+- id: '1735664429572'
+  alias: Heating On when Returning Home
+  description: ''
+  triggers:
+  - trigger: zone
+    entity_id: person.ashvik
+    zone: zone.neighbourhood
+    event: enter
+  - trigger: zone
+    entity_id: person.rashmi
+    zone: zone.neighbourhood
+    event: enter
+  - trigger: zone
+    entity_id: person.vivek
+    zone: zone.neighbourhood
+    event: enter
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.saikutir
+    state: armed_away
+  - condition: state
+    entity_id: climate.downstairs
+    state: 'off'
+  actions:
+  - action: climate.set_temperature
+    metadata: {}
+    data:
+      hvac_mode: heat
+      temperature: 25
+    target:
+      entity_id:
+      - climate.downstairs
+  - action: notify.mobile_app_iphone_ad
+    metadata: {}
+    data:
+      message: Your heating has been activated.
+      title: Security Alert at Sai Kutir
+  mode: single
+- id: '1736018993211'
+  alias: 'Alarm: Night'
+  description: ''
+  triggers:
+  - trigger: time
+    at: '21:00:00'
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.saikutir
+    state: armed_home
+  actions:
+  - action: alarm_control_panel.alarm_arm_night
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - alarm_control_panel.saikutir
+  - action: notify.mobile_app_iphone_ad
+    metadata: {}
+    data:
+      title: Your Sai Kutir Home Heads-Up
+      message: Your alarm has been set to night mode.  The Garage Door is {{ 'open'
+        if is_state('binary_sensor.garage_door','on') else 'closed' }}, and the Front
+        Door is {{ 'unlocked' if is_state('lock.front_door', 'on') else 'locked' }}.  Good
+        Night!
+  - action: notify.mobile_app_iphone_vd
+    metadata: {}
+    data:
+      title: Your Sai Kutir Home Heads-Up
+      message: Your alarm has been set to night mode.  The Garage Door is {{ 'open'
+        if is_state('binary_sensor.garage_door','on') else 'closed' }}, and the Front
+        Door is {{ 'unlocked' if is_state('lock.front_door', 'on') else 'locked' }}.  Good
+        Night!
+    enabled: true
+  mode: single
+- id: '1736163196328'
+  alias: 'Notification: Leak in Bathroom'
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.upstairs_bathroom_moisture
+    from: 'off'
+    to: 'on'
+    id: '1'
+  - trigger: state
+    entity_id:
+    - binary_sensor.master_bathroom_moisture
+    from: 'off'
+    to: 'on'
+    id: '2'
+  - trigger: state
+    entity_id:
+    - binary_sensor.garage_moisture
+    from: 'off'
+    to: 'on'
+    id: '3'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: notify.phones
+        metadata: {}
+        data:
+          title: Security Alert at Sai Kutir
+          message: A water leak has been detected in the Upstairs Bathroom.
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: notify.phones
+        metadata: {}
+        data:
+          title: Security Alert at Sai Kutir
+          message: A water leak has been detected in the Master Bathroom.
+    - conditions:
+      - condition: trigger
+        id:
+        - '3'
+      sequence:
+      - action: notify.phones
+        metadata: {}
+        data:
+          title: Security Alert at Sai Kutir
+          message: A water leak has been detected in the Outhouse.
+  mode: single
+- id: '1736798925326'
+  alias: 'Notification: Chime Ring when Door Open'
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.garage_door
+    from: 'off'
+    to: 'on'
+    id: garage
+  - trigger: state
+    entity_id:
+    - binary_sensor.front_door
+    from: 'off'
+    to: 'on'
+    id: front
+  - trigger: state
+    entity_id:
+    - binary_sensor.back_door
+    from: 'off'
+    to: 'on'
+    id: back
+  conditions:
+  - condition: state
+    entity_id: input_boolean.contact_sensor_notifications
+    state: 'on'
+  actions:
+  - action: switch.turn_on
+    metadata: {}
+    data: {}
+    target:
+      entity_id: switch.chime_play_motion_sound
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - front
+      - condition: state
+        entity_id: alarm_control_panel.saikutir
+        state: armed_away
+      sequence:
+      - action: notify.phones
+        metadata: {}
+        data:
+          message: The front door has been opened.
+          title: Security Alert at Sai Kutir
+    - conditions:
+      - condition: trigger
+        id:
+        - back
+      - condition: state
+        entity_id: alarm_control_panel.saikutir
+        state: armed_away
+      sequence:
+      - action: notify.phones
+        metadata: {}
+        data:
+          message: The back door has been opened.
+          title: Security Alert at Sai Kutir
+  mode: single
+- id: '1739387837877'
+  alias: 'Light: Front Garden'
+  description: Turns the Front Garden Lights on at Sunset then turns them off at 9:25
+    with a 5 minute dim period.
+  triggers:
+  - event: sunset
+    id: '1'
+    trigger: sun
+  - trigger: state
+    entity_id:
+    - alarm_control_panel.saikutir
+    to: armed_night
+    for:
+      hours: 30
+      minutes: 0
+      seconds: 0
+    id: '2'
+  - trigger: state
+    entity_id:
+    - binary_sensor.front_door
+    from: 'off'
+    to: 'on'
+    id: '3'
+  - trigger: time
+    at: '22:00:00'
+    id: '2'
+  conditions:
+  - condition: sun
+    before: sunrise
+    after: sunset
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.front_garden
+        data:
+          brightness_pct: 100
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.front_garden
+        data:
+          transition: 300
+    - conditions:
+      - condition: and
+        conditions:
+        - condition: trigger
+          id:
+          - '3'
+        - condition: time
+          after: '22:00:00'
+          before: sensor.sun_next_rising
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.front_garden
+        data:
+          brightness_pct: 100
+      - wait_for_trigger:
+        - trigger: state
+          entity_id:
+          - binary_sensor.front_door
+          from: 'on'
+          to: 'off'
+        timeout:
+          hours: 0
+          minutes: 0
+          seconds: 30
+          milliseconds: 0
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.front_garden
+        data: {}
+  mode: single
+- id: '1739400694407'
+  alias: 'Light: Nightlight'
+  description: ''
+  triggers:
+  - trigger: numeric_state
+    entity_id:
+    - sensor.upstairs_hallway_illuminance
+    below: 10
+    id: '1'
+  - trigger: numeric_state
+    entity_id:
+    - sensor.upstairs_hallway_illuminance
+    above: input_number.brightness
+    id: '2'
+  - trigger: sun
+    event: sunrise
+    offset: '1500'
+    id: '2'
+    enabled: false
+  - trigger: state
+    entity_id:
+    - alarm_control_panel.saikutir
+    from: armed_away
+    to: armed_home
+    id: '3'
+  - trigger: state
+    entity_id:
+    - alarm_control_panel.saikutir
+    from: armed_away
+    to: armed_night
+    id: '3'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: alarm_control_panel.saikutir
+          state: armed_home
+        - condition: state
+          entity_id: alarm_control_panel.saikutir
+          state: armed_night
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.nightlight
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.nightlight
+    - conditions:
+      - condition: trigger
+        id:
+        - '3'
+      - condition: numeric_state
+        entity_id: sensor.upstairs_hallway_illuminance
+        below: input_number.brightness
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.nightlight
+  mode: single
+- id: '1742074112639'
+  alias: 'Light: Storage'
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.storage_door
+    from: 'off'
+    to: 'on'
+    id: '1'
+  - trigger: state
+    entity_id:
+    - binary_sensor.storage_door
+    from: 'on'
+    to: 'off'
+    id: '2'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_pct: 100
+        target:
+          entity_id:
+          - light.storage
+          - light.storage_lamp
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: light.turn_off
+        metadata: {}
+        target:
+          entity_id:
+          - light.storage
+          - light.storage_lamp
+        data: {}
+  mode: single
+- id: '1742581187803'
+  alias: 'Remote: Automations 3'
+  description: ''
+  use_blueprint:
+    path: damru/ikea_E1743-E2201-E2213_ZHA-Z2M_control-anything.yaml
+    input:
+      remote_name: Remote 3
+      on_press_action:
+      - action: light.turn_on
+        metadata: {}
+        data:
+          brightness_pct: 100
+        target:
+          entity_id:
+          - light.master_bedroom
+          - light.master_bedroom_light
+      off_press_action:
+      - action: light.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - light.master_bedroom
+          - light.master_bedroom_light
+      on_double_press: true
+      on_double_press_action: []
+      off_double_press: true
+      off_double_press_action:
+      - action: switch.toggle
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.nightlight
+        enabled: false
+      remote_devices:
+      - 0df9698d42f33c907921889da62a5e15
+      on_double_press_exposed: true
+      off_double_press_exposed: true
+      on_hold_action:
+      - device_id: 293311a7858ca5730ff3af3ea94474c4
+        domain: light
+        entity_id: 7628658fdb4fb63843afe953ec778fe8
+        type: brightness_increase
+      off_hold_action:
+      - device_id: 293311a7858ca5730ff3af3ea94474c4
+        domain: light
+        entity_id: 7628658fdb4fb63843afe953ec778fe8
+        type: brightness_decrease
+- id: '1743765171714'
+  alias: 'Climate: Door Sensor'
+  description: ''
+  use_blueprint:
+    path: raffy-ops/hvac_pause.yaml
+    input:
+      climate_device: climate.downstairs
+      pause_delay:
+        hours: 0
+        minutes: 1
+        seconds: 0
+      doors_windows: binary_sensor.back_door
+      action_first: false
+- id: '1744718137789'
+  alias: 'Light: Avisha''s Storage'
+  description: ''
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.storage_motion
+    from: 'off'
+    to: 'on'
+    id: '1'
+  - trigger: state
+    entity_id:
+    - binary_sensor.storage_motion
+    from: 'on'
+    to: 'off'
+    id: '2'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 30
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - switch.storage
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id:
+          - switch.storage
+  mode: single
+- id: '1747864458040'
+  alias: Front Door Camera Pop-Up
+  description: Displays a snapshot from the front garden camera on the TV when motion
+    is detected at the front door.
+  triggers:
+  - type: motion
+    device_id: 11b0d1cd9bf170ff29b07b809986f04c
+    entity_id: b2004e0292931ac40bafec22e88fd8aa
+    domain: binary_sensor
+    trigger: device
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+    enabled: false
+  - condition: state
+    entity_id: media_player.tv_chromecast_group
+    state: 'on'
+    enabled: false
+  actions:
+  - action: image.snapshot
+    target:
+      entity_id:
+      - image.saikutir_front_person
+    data:
+      filename: /config/www/tmp/snapshot-driveway.jpg
+    enabled: false
+  - action: notify.tv
+    data:
+      data:
+        image: https://ha.ashvikdubey.com/local/tmp/snapshot-driveway.jpg
+        position: top-right
+        fontsize: large
+        duration: 5
+        transparency: 50%
+      message: There is someone at your front door!
+      title: Security Alert at Sai Kutir
+    enabled: false
+  - action: input_boolean.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id: input_boolean.slideshow
+  - action: browser_mod.popup
+    metadata: {}
+    data:
+      dismissable: true
+      autoclose: true
+      title: Front Garden Camera
+      size: fullscreen
+      timeout: 30000
+      content:
+        camera_view: live
+        type: picture-glance
+        entities: []
+        camera_image: camera.front_garden
+      browser_id:
+      - 3bb5f663a731f2d404fdce8e7df5786f
+  mode: single
+- id: '1747946364445'
+  alias: 'Front Garden Lights: Schedule, Alarm, and Detection'
+  description: 'Controls Front Garden lights based on schedule, alarm state, door
+    events, and driveway person detection.
+
+    '
+  triggers:
+  - event: sunset
+    id: sunset_on
+    trigger: sun
+  - at: '22:00:00'
+    id: off_at_10
+    trigger: time
+  - at: 01:00:00
+    id: on_at_1
+    trigger: time
+  - event: sunrise
+    id: sunrise_off
+    trigger: sun
+  - entity_id:
+    - binary_sensor.front_door
+    to: 'on'
+    id: door_open
+    trigger: state
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: sunset_on
+      sequence:
+      - target:
+          entity_id: light.front_garden
+        data:
+          brightness_pct: 100
+        action: light.turn_on
+    - conditions:
+      - condition: trigger
+        id: off_at_10
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: alarm_control_panel.saikutir
+          state: armed_away
+      sequence:
+      - target:
+          entity_id: light.front_garden
+        data:
+          transition: 300
+        action: light.turn_off
+    - conditions:
+      - condition: trigger
+        id: on_at_1
+      sequence:
+      - target:
+          entity_id: light.front_garden
+        data:
+          brightness_pct: 100
+        action: light.turn_on
+    - conditions:
+      - condition: trigger
+        id: sunrise_off
+      sequence:
+      - target:
+          entity_id: light.front_garden
+        action: light.turn_off
+    - conditions:
+      - condition: trigger
+        id: door_open
+      - condition: time
+        after: '22:00:00'
+        before: sensor.sun_next_rising
+      - condition: state
         entity_id: light.front_garden
-    - service: light.turn_off
-      target:
-        entity_id: light.front_garden
-      delay: 00:10:00
+        state: 'off'
+      sequence:
+      - target:
+          entity_id: light.front_garden
+        data:
+          brightness_pct: 100
+        action: light.turn_on
+      - if:
+        - condition: time
+          after: '22:00:00'
+          before: 01:00:00
+        then:
+        - wait_for_trigger:
+          - entity_id:
+            - binary_sensor.front_door
+            from: 'on'
+            to: 'off'
+            trigger: state
+            for:
+              hours: 0
+              minutes: 0
+              seconds: 30
+          timeout: 00:00:30
+          continue_on_timeout: false
+        - target:
+            entity_id: light.front_garden
+          action: light.turn_off
+  mode: single
+- id: '1748030162959'
+  alias: Alarm Triggered
+  description: ''
+  use_blueprint:
+    path: SgtBatten/Beta.yaml
+    input:
+      presence_filter:
+      - ''
+      camera:
+      - camera.saikutir_frontgarden
+      notify_device: 711b4c1a547020e91e78d22e685e77dc
+      base_url: https://ha.ashvikdubey.com
+      title: Security Alert at Sai Kutir
+      message: Your Home Alarm has been triggered due to a {{ label }} in the {{ camera_name
+        }}
+      update_sub_label: false
+      alert_once: false
+      attachment: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/snapshot.jpg?bbox=1'
+      video: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/{{camera}}/master.m3u8'
+      ios_live_view: camera.front_garden
+      tap_action: '{{base_url}}/api/camera_proxy_stream/camera.{{trigger.payload_json[''after''][''camera'']
+        | lower | replace(''-'',''_'')}}?token={{state_attr( ''camera.'' ~ camera,
+        ''access_token'')}}'
+      custom_action_auto:
+      - if:
+        - condition: state
+          entity_id: alarm_control_panel.saikutir
+          state: armed_away
+        then:
+        - action: siren.turn_on
+          metadata: {}
+          data: {}
+          target:
+            entity_id: siren.camera_sirens
+        else:
+        - if:
+          - condition: state
+            entity_id: alarm_control_panel.saikutir
+            state: armed_night
+          - condition: time
+            after: '22:00:00'
+            before: 05:00:00
+          then:
+          - action: siren.turn_on
+            metadata: {}
+            data: {}
+            target:
+              entity_id: siren.camera_sirens
+      redacted: false
+- id: '1750019662030'
+  alias: New automation
+  description: ''
+  triggers:
+  - trigger: time_pattern
+    minutes: /2
+  conditions: []
+  actions:
+  - action: notify.mobile_app_iphone_ad
+    metadata: {}
+    data:
+      message: snap
+  - action: notify.mobile_app_iphone_ad
+    metadata: {}
+    data:
+      message: snap
+  mode: single
+- id: '1752392368403'
+  alias: 'Light: Outbuilding'
+  description: ''
+  triggers:
+  - event: sunset
+    offset: 00:15:00
+    id: sunset
+    trigger: sun
+  - entity_id:
+    - alarm_control_panel.saikutir
+    to:
+    - armed_night
+    id: alarm_night
+    trigger: state
+    for:
+      hours: 0
+      minutes: 25
+      seconds: 0
+    enabled: false
+  - at: '22:00:00'
+    id: time_off
+    trigger: time
+  - entity_id: binary_sensor.back_door
+    from: 'off'
+    to: 'on'
+    id: door_open
+    trigger: state
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: sunset
+      sequence:
+      - target:
+          entity_id: light.outbuilding
+        data:
+          brightness_pct: 100
+        action: light.turn_on
+    - conditions:
+      - condition: trigger
+        id: alarm_night
+      sequence:
+      - target:
+          entity_id: light.outbuilding
+        data:
+          transition: 300
+        action: light.turn_off
+    - conditions:
+      - condition: trigger
+        id: time_off
+      sequence:
+      - target:
+          entity_id:
+          - light.outbuilding
+          - light.outbuilding_left
+          - light.outbuilding_right
+        data: {}
+        action: light.turn_off
+    - conditions:
+      - condition: trigger
+        id: door_open
+      - condition: sun
+        after: sunset
+      sequence:
+      - target:
+          entity_id: light.outbuilding
+        action: light.turn_on
+        data: {}
+        enabled: false
+      - target:
+          entity_id:
+          - switch.garden_patio_string_lights
+          - switch.outbuilding_string_lights
+        action: switch.turn_on
+        data: {}
+      - wait_for_trigger:
+        - entity_id: binary_sensor.back_door
+          from: 'on'
+          to: 'off'
+          trigger: state
+        timeout: 00:05:00
+        continue_on_timeout: false
+      - target:
+          entity_id:
+          - switch.garden_patio_string_lights
+          - switch.outbuilding_string_lights
+        action: switch.turn_off
+        data: {}
+      - target:
+          entity_id: light.outbuilding
+        action: light.turn_off
+        data: {}
+        enabled: false
+  mode: single
+- id: '1752870291806'
+  alias: 'Notification: BMW Lock'
+  description: ''
+  use_blueprint:
+    path: Raukze/contact-sensor-left-open-notification.yaml
+    input:
+      trigger_entity: binary_sensor.220i_door_lock_state
+      friendly_name: BMW
+      duration_issue_state:
+        hours: 0
+        minutes: 0
+        seconds: 0
+        days: 0
+      notify_services_string: notify.mobile_app_iphone_ad
+      notification_title: Security Alert at Sai Kutir
+      notification_message: The {{ friendly_name }} was unlocked at {{ as_timestamp(initially_triggered_at)
+        | timestamp_custom('%T', True) }}.
+      repeat_notification: false
+      duration_from_issue_state:
+        hours: 0
+        minutes: 0
+        seconds: 5
+        days: 0
+      issue_state: 'on'
+- id: '1756631720791'
+  alias: Bin Day Reminder
+  description: Send a reminder about which bin goes out
+  triggers:
+  - at: 07:00:00
+    trigger: time
+  conditions:
+  - condition: template
+    value_template: '{{ states(''sensor.next_collection'') != ''unknown'' and states(''sensor.next_collection'')
+      != '''' }}'
+  actions:
+  - action: notify.mobile_app_iphone_ad
+    data:
+      message: The {{ state_attr('calendar.bin_collection_dates', 'message') }} bin
+        will be collected today.
+      title: Security Alert at Sai Kutir
+  - action: notify.mobile_app_iphone_vd
+    data:
+      message: The {{ state_attr('calendar.bin_collection_dates', 'message') }} bin
+        will be collected today.
+      title: Security Alert at Sai Kutir
+  - action: notify.mobile_app_iphone_rd
+    data:
+      message: The {{ state_attr('calendar.bin_collection_dates', 'message') }} bin
+        will be collected today.
+      title: Security Alert at Sai Kutir
+  mode: single
+- id: '1756796855574'
+  alias: New automation
+  description: ''
+  triggers:
+  - trigger: time
+    at: 07:15:00
+    id: '1'
+  - trigger: time
+    at: 07:30:00
+    id: '2'
+  conditions: []
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - '1'
+      sequence:
+      - action: switch.turn_on
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.pond
+    - conditions:
+      - condition: trigger
+        id:
+        - '2'
+      sequence:
+      - action: switch.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: switch.pond
+  mode: single
+- id: '1757880461724'
+  alias: Back Garden Pop Up
+  description: Displays a snapshot from the front garden camera on the TV when motion
+    is detected at the front door.
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.back_door
+    from: 'off'
+    to: 'on'
+  conditions: []
+  actions:
+  - action: input_boolean.turn_off
+    metadata: {}
+    data: {}
+    target:
+      entity_id: input_boolean.slideshow
+  - action: browser_mod.popup
+    metadata: {}
+    data:
+      dismissable: true
+      autoclose: true
+      title: Back Garden Camera
+      size: fullscreen
+      timeout: 30000
+      content:
+        camera_view: live
+        type: picture-glance
+        entities: []
+        camera_image: camera.saikutir_backgarden
+      browser_id:
+      - slideshow
+  mode: single
+- id: '1758694725654'
+  alias: 'Lights: Hallway & Porch Master'
+  description: 'Controls hallway & porch lights with schedule + motion/door triggers.
+    - Sunset on (100%) - 21:00 dim (50%) - 22:00 off - Motion/door turns on if dark
+    - Lights turn off 30s after motion stops OR door closes - Disabled if alarm armed
+    away - Manual override (brightness 252) disables automation
 
-- alias: "String Lights Control"
-  trigger:
-    - platform: state
-      entity_id: switch.string_lights
-      to: "on"
-  action:
-    - service: light.turn_on
-      target:
-        entity_id: light.string_lights
+    '
+  triggers:
+  - id: sunset
+    trigger: sun
+    event: sunset
+  - id: ninepm
+    trigger: time
+    at: '21:00:00'
+  - id: tenpm
+    trigger: time
+    at: '22:00:00'
+  - id: motion
+    trigger: state
+    entity_id:
+    - binary_sensor.upstairs_hallway_motion
+    to:
+    - 'on'
+    enabled: true
+  - id: motion
+    trigger: state
+    entity_id:
+    - binary_sensor.hallway_motion
+    to:
+    - 'on'
+  - id: door_open
+    trigger: state
+    entity_id: binary_sensor.front_door
+    to: 'on'
+  - id: morning_on
+    trigger: time
+    at: 06:55:00
+  - id: morning_off
+    trigger: time
+    at: 08:00:00
+  - id: manual_override
+    trigger: state
+    entity_id:
+    - light.porch
+    - light.hallway
+    attribute: brightness
+    to: 252
+  - id: morning_lux_off
+    trigger: numeric_state
+    entity_id: sensor.hallway_illuminance
+    above: 10
+    for: 00:00:30
+  conditions:
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_away
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: sunset
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+        data:
+          brightness_pct: 100
+    - conditions:
+      - condition: trigger
+        id: ninepm
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+        data:
+          brightness_pct: 50
+    - conditions:
+      - condition: trigger
+        id: tenpm
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+    - conditions:
+      - condition: trigger
+        id:
+        - motion
+        - door_open
+      - condition: numeric_state
+        entity_id: sensor.hallway_illuminance
+        below: 10
+      - condition: time
+        after: '22:00:00'
+        before: 04:00:00
+        enabled: true
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+        data:
+          brightness_pct: "{% if now().hour >= 21 %}\n  50\n{% else %}\n  100\n{%
+            endif %}\n"
+      - if:
+        - condition: time
+          after: '22:00:00'
+          before: 06:00:00
+        - condition: media_player.is_off
+          target:
+            device_id: 74471715b433e15022ddf287b0c201bb
+          options:
+            behavior: any
+        then:
+        - action: light.turn_on
+          data:
+            color_temp_kelvin: 2700
+            brightness_pct: 100
+          target:
+            entity_id: light.tv
+      - wait_for_trigger:
+        - trigger: state
+          entity_id: binary_sensor.hallway_motion
+          to: 'off'
+          for: 00:00:30
+        - trigger: state
+          entity_id: binary_sensor.upstairs_hallway_motion
+          to: 'off'
+          for: 00:00:30
+        - trigger: state
+          entity_id: binary_sensor.front_door
+          to: 'off'
+          for: 00:00:30
+        continue_on_timeout: false
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+          - light.tv
+        data: {}
+    - conditions:
+      - condition: trigger
+        id: morning_on
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+        data:
+          brightness_pct: 100
+    - conditions:
+      - condition: trigger
+        id: morning_off
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+    - conditions:
+      - condition: trigger
+        id: manual_override
+      sequence:
+      - wait_for_trigger:
+        - trigger: state
+          entity_id: binary_sensor.hallway_motion
+          to: 'off'
+          for: 00:05:00
+        timeout: 00:15:00
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+    - conditions:
+      - condition: trigger
+        id: morning_lux_off
+      - condition: time
+        after: 06:55:00
+        before: 08:00:00
+      sequence:
+      - action: light.turn_off
+        target:
+          entity_id:
+          - light.hallway
+          - light.porch
+  mode: restart
+- id: '1758738939131'
+  alias: Curtain Automations
+  description: ''
+  triggers:
+  - trigger: sun
+    event: sunset
+    offset: '900'
+    id: sunset
+  conditions: []
+  actions:
+  - action: cover.close_cover
+    metadata: {}
+    data: {}
+    target:
+      entity_id:
+      - cover.dining_room
+    enabled: true
+  mode: single
+- id: '1758955996253'
+  alias: Camera Notifications
+  description: ''
+  use_blueprint:
+    path: SgtBatten/Stable.yaml
+    input:
+      camera:
+      - camera.saikutir_frontgarden
+      - camera.saikutir_outbuilding
+      - camera.saikutir_backgarden
+      - camera.saikutir_driveway
+      notify_device: 711b4c1a547020e91e78d22e685e77dc
+      base_url: https://ha.ashvikdubey.com
+      title: Security Alert at Sai Kutir
+      ios_live_view: camera.saikutir_frontgarden
+      review_severity:
+      - alert
+      zone_filter: true
+      zones:
+      - driveway
+      tap_action: /ccab4aaf_frigate/ingress
+      url_1: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/{{camera}}/master.m3u8'
+      attachment: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/snapshot.jpg?bbox=1'
+      final_update: true
+      update_sub_label: false
+- id: '1763762758417'
+  alias: Alarm - Full Siren Logic With Flashing Lights
+  description: 'Turns sirens on and flashes lights when alarm is armed_away and any
+    sensor is triggered. Sirens and flashing continue until ALL sensors return to
+    safe. Sends per-sensor notifications.
 
-- alias: "Reset All Lights"
-  trigger:
-    - platform: time
-      at: "22:00:00"
-  action:
-    - service: light.turn_off
-      target:
-        entity_id: group.all_lights
+    '
+  triggers:
+  - id: hallway_motion_on
+    entity_id: binary_sensor.hallway_motion
+    to: 'on'
+    trigger: state
+  - id: upstairs_motion_on
+    entity_id: binary_sensor.upstairs_hallway_motion
+    to: 'on'
+    trigger: state
+  - id: front_door_on
+    entity_id: binary_sensor.front_door
+    to: 'on'
+    trigger: state
+  - id: back_door_on
+    entity_id: binary_sensor.back_door
+    to: 'on'
+    trigger: state
+  - id: storage_door_on
+    entity_id: binary_sensor.storage_door
+    to: 'on'
+    trigger: state
+  - id: garage_door_on
+    entity_id: binary_sensor.garage_door
+    to: 'on'
+    trigger: state
+  - id: sensor_cleared
+    entity_id:
+    - binary_sensor.hallway_motion
+    - binary_sensor.upstairs_hallway_motion
+    - binary_sensor.front_door
+    - binary_sensor.back_door
+    - binary_sensor.storage_door
+    - binary_sensor.garage_door
+    to: 'off'
+    trigger: state
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.saikutir
+    state: armed_away
+  actions:
+  - choose:
+    - conditions:
+      - condition: state
+        entity_id: alarm_control_panel.saikutir
+        state: armed_away
+      - condition: template
+        value_template: '{{ trigger.id.endswith(''_on'') }}'
+      sequence:
+      - action: scene.create
+        data:
+          scene_id: alarm_light_restore
+          snapshot_entities:
+          - light.front_garden
+          - light.outbuilding
+          - light.tv
+          - light.hallway
+          - light.porch
+      - action: notify.mobile_app_iphone_ad
+        data:
+          title: Security Alert at Sai Kutir
+          message: "Your home alarm has been triggered by {{\n  trigger.id.replace('_on','')\n
+            \           .replace('_',' ')\n            .title()\n}}\n"
+      - action: siren.turn_on
+        target:
+          entity_id:
+          - siren.camera_sirens
+          - siren.saikutir_frontgarden_siren
+          - siren.saikutir_backgarden_siren
+      - repeat:
+          until:
+          - condition: state
+            entity_id:
+            - binary_sensor.hallway_motion
+            - binary_sensor.upstairs_hallway_motion
+            - binary_sensor.front_door
+            - binary_sensor.back_door
+            - binary_sensor.storage_door
+            - binary_sensor.garage_door
+            state: 'off'
+            match: all
+          sequence:
+          - action: light.turn_on
+            target:
+              entity_id:
+              - light.front_garden
+              - light.outbuilding
+              - light.tv
+              - light.hallway
+              - light.porch
+          - delay: 00:00:01
+          - action: light.turn_off
+            target:
+              entity_id:
+              - light.front_garden
+              - light.outbuilding
+              - light.tv
+              - light.hallway
+              - light.porch
+          - delay: 00:00:01
+    - conditions:
+      - condition: trigger
+        id: sensor_cleared
+      - condition: state
+        entity_id:
+        - binary_sensor.hallway_motion
+        - binary_sensor.upstairs_hallway_motion
+        - binary_sensor.front_door
+        - binary_sensor.back_door
+        - binary_sensor.storage_door
+        - binary_sensor.garage_door
+        state: 'off'
+        match: all
+      sequence:
+      - action: siren.turn_off
+        target:
+          entity_id:
+          - siren.camera_sirens
+          - siren.saikutir_frontgarden_siren
+          - siren.saikutir_backgarden_siren
+      - action: scene.turn_on
+        target:
+          entity_id: scene.alarm_light_restore
+  mode: single
+- id: '1763923823677'
+  alias: New automation
+  description: ''
+  use_blueprint:
+    path: SgtBatten/Beta.yaml
+    input:
+      camera:
+      - camera.saikutir_backgarden
+      notify_device: 711b4c1a547020e91e78d22e685e77dc
+      base_url: https://ha.ashvikdubey.com
+      title: Security Alert at Sai Kutir
+      ios_live_view: camera.saikutir_backgarden
+      review_severity:
+      - alert
+      zone_filter: true
+      zones:
+      - driveway
+      tap_action: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/{{camera}}/master.m3u8'
+      url_1: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/{{camera}}/master.m3u8'
+- id: '1768153315373'
+  alias: Camera Automations VD
+  description: ''
+  use_blueprint:
+    path: SgtBatten/Stable.yaml
+    input:
+      camera:
+      - camera.saikutir_frontgarden
+      - camera.saikutir_outbuilding
+      - camera.saikutir_backgarden
+      - camera.saikutir_driveway
+      notify_device: 1c97eeebe9ae816ed2a57ef31e1a5be3
+      base_url: https://ha.ashvikdubey.com
+      title: Security Alert at Sai Kutir
+      ios_live_view: camera.saikutir_frontgarden
+      review_severity:
+      - alert
+      zone_filter: true
+      zones:
+      - driveway
+      tap_action: /ccab4aaf_frigate/ingress
+      url_1: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/{{camera}}/master.m3u8'
+      attachment: '{{base_url}}/api/frigate{{client_id}}/notifications/{{id}}/snapshot.jpg?bbox=1'
+      final_update: true
+      update_sub_label: false
+- id: '1768157342955'
+  alias: New automation
+  description: ''
+  use_blueprint:
+    path: cvroque/webostv_turn_on.yaml
+    input:
+      webostv: 74471715b433e15022ddf287b0c201bb
+      webostv_button: button.wake_on_lan_20_28_bc_27_40_2c
+- id: '1768157346932'
+  alias: New automation
+  description: ''
+  use_blueprint:
+    path: cvroque/webostv_turn_on.yaml
+    input:
+      webostv: 74471715b433e15022ddf287b0c201bb
+      webostv_button: button.wake_on_lan_20_28_bc_27_40_2c
+- id: '1772930705622'
+  alias: Water Alert
+  description: ''
+  triggers:
+  - trigger: time
+    at: 08:00:00
+    weekday:
+    - thu
+  actions:
+  - action: notify.mobile_app_iphone_ad
+    data:
+      message: 'This week: {{ (states(''sensor.thames_water_weekly'') | float(0) *
+        1) | round(3) }} L of water was used. The estimated cost is: £{{ ((states(''sensor.thames_water_weekly'')
+        | float(0) * 1) * (states(''number.liter_cost'') | float(0))) | round(2) }}   ({{
+        (states(''number.liter_cost'') | float(0)) }} £/L)'
+      title: Security Alert at Sai Kutir
+- id: '1774045021712'
+  alias: Away Mode Off
+  description: Handles arrival, alarm, and lighting intelligently
+  triggers:
+  - entity_id: person.ashvik
+    zone: zone.home
+    event: enter
+    trigger: zone
+  - entity_id: person.rashmi
+    zone: zone.home
+    event: enter
+    trigger: zone
+  - entity_id: person.vivek
+    zone: zone.home
+    event: enter
+    trigger: zone
+  conditions:
+  - condition: state
+    entity_id: alarm_control_panel.saikutir
+    state: armed_away
+  actions:
+  - choose:
+    - conditions:
+      - condition: sun
+        after: sunset
+      sequence:
+      - target:
+          entity_id:
+          - switch.all_string_lights
+          - switch.front_garden_string_lights
+        action: switch.turn_on
+      - wait_for_trigger:
+        - entity_id: binary_sensor.front_door
+          to: 'on'
+          trigger: state
+        timeout: 00:05:00
+        continue_on_timeout: true
+      - delay: 00:00:30
+      - target:
+          entity_id:
+          - switch.all_string_lights
+          - switch.front_garden_string_lights
+        action: switch.turn_off
+  - choose:
+    - conditions:
+      - condition: time
+        after: '21:00:00'
+      sequence:
+      - target:
+          entity_id: alarm_control_panel.saikutir
+        action: alarm_control_panel.alarm_arm_night
+    default:
+    - target:
+        entity_id: alarm_control_panel.saikutir
+      action: alarm_control_panel.alarm_arm_home
+  - target:
+      entity_id: alarm_control_panel.ezviz_alarm
+    action: alarm_control_panel.alarm_disarm
+    data: {}
+  - target:
+      entity_id: climate.downstairs
+    action: climate.turn_on
+    data: {}
+  - action: notify.phones
+    data:
+      title: Security Alert at Sai Kutir
+      message: Your Alarm has been set to home mode!
+      data:
+        push:
+          sound: SOSFallDetectionPrompt_Haptic.caf
+  mode: restart
+- id: '1774045768930'
+  alias: Away Mode On
+  description: Arms Away when everyone leaves and shuts down house
+  triggers:
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+  conditions:
+  - condition: state
+    entity_id: input_boolean.alarm_override
+    state: 'off'
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_home
+    - condition: state
+      entity_id: alarm_control_panel.saikutir
+      state: armed_night
+  actions:
+  - target:
+      entity_id:
+      - alarm_control_panel.saikutir
+      - alarm_control_panel.ezviz_alarm
+    action: alarm_control_panel.alarm_arm_away
+  - target:
+      entity_id: climate.downstairs
+    action: climate.turn_off
+  - target:
+      entity_id:
+      - light.hallway
+      - light.outbuilding
+      - light.porch
+      - light.wardrobe
+      - light.tv
+      - light.pooja
+      - light.storage
+      - light.master_bedroom
+    action: light.turn_off
+    data: {}
+  - target:
+      entity_id:
+      - switch.all_string_lights
+      - switch.nightlight
+    action: switch.turn_off
+    data: {}
+  - action: scene.create
+    data:
+      scene_id: curtains_snapshot
+      snapshot_entities:
+      - cover.dining_room
+  - target:
+      entity_id: cover.dining_room
+    action: cover.close_cover
+    data: {}
+  - target:
+      entity_id: input_boolean.lightsautomated
+    action: input_boolean.turn_off
+    data: {}
+  - action: notify.phones
+    data:
+      title: Security Alert at Sai Kutir
+      message: Your Alarm has been set to away mode!
+      data:
+        push:
+          sound: SOSFallDetectionPrompt_Haptic.caf
+  mode: single
